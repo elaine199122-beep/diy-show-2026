@@ -60,9 +60,9 @@
     padding:18px 20px 14px;margin-bottom:28px;position:relative;
   }
   .tape-label{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--steel);letter-spacing:.06em;margin-bottom:10px;display:flex;justify-content:space-between;}
-  .tape-track{display:flex;align-items:flex-end;gap:3px;height:34px;position:relative;padding:0 4px;}
+  .tape-track{display:flex;align-items:flex-end;gap:2px;height:34px;position:relative;padding:0 4px;flex-wrap:nowrap;overflow-x:auto;}
   .tape-hook{width:10px;height:24px;background:var(--amber);border-radius:2px 2px 0 0;margin-right:4px;flex:none;align-self:flex-end;}
-  .tick{flex:1;min-width:6px;background:#3A4D74;border-radius:2px 2px 0 0;height:14px;position:relative;transition:height .25s, background .25s;cursor:default;}
+  .tick{flex:1;min-width:5px;background:#3A4D74;border-radius:2px 2px 0 0;height:14px;position:relative;transition:height .25s, background .25s;cursor:default;}
   .tick.major{height:22px;}
   .tick[data-status="progress"]{background:var(--amber);}
   .tick[data-status="done"]{background:var(--teal);}
@@ -116,6 +116,29 @@
   .note-area.open{display:block;}
   .item-row.has-note-open{flex-wrap:wrap;}
   .item-row.has-note-open .note-area{order:3;}
+
+  /* grouped items with sub-checklist */
+  .group-item{border-top:1px solid #E3DCC8;padding:12px 16px 10px;}
+  .group-item-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:8px;}
+  .group-item-badge{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;
+    color:#4A4636;background:var(--paper-dim);border-radius:12px;padding:3px 10px;
+    white-space:nowrap;flex:none;
+  }
+  .sub-list{display:flex;flex-direction:column;gap:2px;margin-top:4px;}
+  .sub-row{
+    display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:5px;
+  }
+  .sub-row:hover{background:#efe9d8;}
+  .sub-check{
+    width:18px;height:18px;flex:none;border-radius:4px;border:2px solid #b9ae8c;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;background:#fff;
+  }
+  .sub-check svg{width:12px;height:12px;opacity:0;stroke:#fff;stroke-width:3;fill:none;}
+  .sub-row[data-done="true"] .sub-check{background:var(--teal);border-color:var(--teal);}
+  .sub-row[data-done="true"] .sub-check svg{opacity:1;}
+  .sub-row[data-done="true"] .sub-label{color:#8a8471;text-decoration:line-through;}
+  .sub-label{font-size:13.5px;cursor:pointer;flex:1;}
 
   /* payments */
   .pay-track{display:flex;gap:10px;padding:16px;}
@@ -174,7 +197,7 @@
   </div>
 
   <div class="tape-wrap">
-    <div class="tape-label"><span>執行項目總覽（每格＝1項追蹤事項）</span><span id="tapeCount">0 / 0</span></div>
+    <div class="tape-label"><span>執行項目總覽（每格＝1項最小可勾稽事項）</span><span id="tapeCount">0 / 0</span></div>
     <div class="tape-track" id="tapeTrack"><div class="tape-hook"></div></div>
   </div>
 
@@ -201,7 +224,7 @@
   <section>
     <div class="section-head">
       <div class="section-title">執行範疇與 KPI 檢核</div>
-      <div class="section-note">依 RFP Scope of Work / KPI Master Table</div>
+      <div class="section-note">依 RFP Scope of Work / KPI Master Table，多項交付物已拆成單支／單場可個別勾選</div>
     </div>
     <div class="card" id="scopeCard"></div>
   </section>
@@ -226,21 +249,52 @@
 <script>
 const STORAGE_KEY = 'diy2026-progress-state';
 
+// SCOPE items. Items with `subs` render as a sub-checklist (each sub = one binary
+// checkbox); items without `subs` keep the single 4-state status button.
 const SCOPE = [
   {id:'open-ceremony', cat:'活動企劃與執行', title:'開幕典禮', kpi:'40+ 國際貴賓出席・技術彩排＋總彩排各1場'},
   {id:'guided-tour', cat:'活動企劃與執行', title:'旗艦館導覽', kpi:'40+ 參與者，緊接開幕典禮後進行'},
-  {id:'pitch-networking', cat:'活動企劃與執行', title:'台灣電影院／Pitch／媒合（共3場）', kpi:'每場 20+ 國際貴賓・每場30份茶點'},
+  {id:'pitch-networking', cat:'活動企劃與執行', title:'台灣電影院／Pitch／媒合', kpi:'每場 20+ 國際貴賓・每場30份茶點・共3場，逐場勾選', subs:[
+    {id:'pn-0827', label:'8/27（四）14:05 場次'},
+    {id:'pn-0828am', label:'8/28（五）11:05 場次'},
+    {id:'pn-0828pm', label:'8/28（五）14:05 場次'},
+  ]},
   {id:'trends', cat:'活動企劃與執行', title:'Trends to Watch 趨勢分享', kpi:'40+ 份茶點，末展日進行'},
   {id:'taiwan-night', cat:'活動企劃與執行', title:'台灣之夜', kpi:'160+ 人出席・200份餐飲・現場樂團演出・彩排至少1次'},
-  {id:'kol', cat:'行銷與公關', title:'KOL／網紅行銷', kpi:'1位10萬+粉絲或2位3萬+粉絲・展期前2日每日1支短影片・會後主打影片1支'},
-  {id:'social', cat:'行銷與公關', title:'社群媒體行銷', kpi:'活動前／中／後至少各1篇貼文'},
+  {id:'kol', cat:'行銷與公關', title:'KOL／網紅行銷', kpi:'1位10萬+粉絲或2位3萬+粉絲，內容需逐項交付', subs:[
+    {id:'kol-select', label:'網紅人選確認（提供3位候選人供核定）'},
+    {id:'kol-day1', label:'展期第1日短影片（30–60秒）'},
+    {id:'kol-day2', label:'展期第2日短影片（30–60秒）'},
+    {id:'kol-feature', label:'會後主打影片（約3分鐘）'},
+  ]},
+  {id:'social', cat:'行銷與公關', title:'社群媒體行銷', kpi:'活動前／中／後至少各1篇貼文', subs:[
+    {id:'soc-before', label:'活動前貼文'},
+    {id:'soc-during', label:'活動中貼文'},
+    {id:'soc-after', label:'活動後貼文'},
+  ]},
   {id:'landing-page', cat:'行銷與公關', title:'官網 Landing Page 導流廣告投放', kpi:'有效流量達 15,000+ sessions（排除重複點擊）'},
-  {id:'photo-video', cat:'行銷與公關', title:'活動攝影錄影', kpi:'3支短影片（30–60秒）・1支精華影片（約3分鐘）'},
+  {id:'photo-video', cat:'行銷與公關', title:'活動攝影錄影', kpi:'展期間拍攝製作，短影片＋精華影片分開交付', subs:[
+    {id:'pv-short1', label:'短影片 1（30–60秒）'},
+    {id:'pv-short2', label:'短影片 2（30–60秒）'},
+    {id:'pv-short3', label:'短影片 3（30–60秒）'},
+    {id:'pv-feature', label:'精華影片（約3分鐘）'},
+  ]},
   {id:'design', cat:'行銷與公關', title:'文宣設計物製作', kpi:'依 Key Visual 規範產出各場次所需文宣，需經核准'},
   {id:'media', cat:'行銷與公關', title:'媒體邀約與新聞稿發布', kpi:'10+ 國際媒體參與・開幕聯訪需5+家媒體到場'},
-  {id:'gifts', cat:'其他需求', title:'活動贈禮採購', kpi:'貴賓禮（台灣特色）／參展商禮（日本特色）'},
-  {id:'delivery-specs', cat:'其他需求', title:'影像交付規格', kpi:'RAW檔＋精修照・4K母帶・精華影片＋短影音（中英字幕）'},
-  {id:'jasrac', cat:'其他需求', title:'JASRAC 音樂版權授權', kpi:'台灣之夜現場演出＋播放音樂皆完成合法授權申報'},
+  {id:'gifts', cat:'其他需求', title:'活動贈禮採購', kpi:'依對象分兩類採購，各自確認到貨', subs:[
+    {id:'gift-vip', label:'貴賓禮（台灣特色，外包裝需附Taiwan識別）'},
+    {id:'gift-exhibitor', label:'台灣之夜參展商禮（日本特色）'},
+  ]},
+  {id:'delivery-specs', cat:'其他需求', title:'影像交付規格', kpi:'會後依技術規格分項交付', subs:[
+    {id:'ds-raw', label:'RAW檔＋精修照片（JPEG ≥300dpi，分類資料夾）'},
+    {id:'ds-4k', label:'4K 未剪輯母帶'},
+    {id:'ds-highlight', label:'精華影片（約3分鐘，中英字幕）'},
+    {id:'ds-shorts', label:'短影音3支（30–60秒，直式9:16）'},
+  ]},
+  {id:'jasrac', cat:'其他需求', title:'JASRAC 音樂版權授權', kpi:'展場播放與現場演出須分別完成合法授權', subs:[
+    {id:'jasrac-video', label:'旗艦館播放／剪輯影音線上公開播送授權（如YouTube）'},
+    {id:'jasrac-night', label:'台灣之夜現場演出 JASRAC 授權申報（含樂團曲目清單）'},
+  ]},
 ];
 
 const ROSTER = [
@@ -271,7 +325,18 @@ const STATUS_ORDER = ['todo','progress','done','blocked'];
 const STATUS_LABEL = {todo:'未開始', progress:'進行中', done:'已完成', blocked:'延遲／卡關'};
 
 let state = { items:{} };
-[...SCOPE, ...ROSTER].forEach(i => state.items[i.id] = {status:'todo', note:''});
+function initDefaults(){
+  ROSTER.forEach(i => { if(!state.items[i.id]) state.items[i.id] = {status:'todo', note:''}; });
+  PAYMENTS.forEach(i => { if(!state.items[i.id]) state.items[i.id] = {status:'todo', note:''}; });
+  SCOPE.forEach(item=>{
+    if(item.subs){
+      item.subs.forEach(s=>{ if(!state.items[s.id]) state.items[s.id] = {status:'todo'}; });
+    } else {
+      if(!state.items[item.id]) state.items[item.id] = {status:'todo', note:''};
+    }
+  });
+}
+initDefaults();
 
 function nextStatus(s){ return STATUS_ORDER[(STATUS_ORDER.indexOf(s)+1) % STATUS_ORDER.length]; }
 
@@ -280,7 +345,8 @@ async function loadState(){
     const res = await window.storage.get(STORAGE_KEY, false);
     if(res && res.value){
       const saved = JSON.parse(res.value);
-      Object.keys(saved.items||{}).forEach(k=>{ if(state.items[k]) state.items[k] = saved.items[k]; });
+      Object.keys(saved.items||{}).forEach(k=>{ state.items[k] = saved.items[k]; });
+      initDefaults();
       document.getElementById('lastSaved').textContent = '進度已載入';
     } else {
       document.getElementById('lastSaved').textContent = '尚未儲存過進度';
@@ -300,26 +366,7 @@ async function saveState(){
   }
 }
 
-function renderScope(){
-  const card = document.getElementById('scopeCard');
-  card.innerHTML = '';
-  const cats = [...new Set(SCOPE.map(i=>i.cat))];
-  cats.forEach(cat=>{
-    const head = document.createElement('div');
-    head.className = 'group-head';
-    head.textContent = cat;
-    card.appendChild(head);
-    SCOPE.filter(i=>i.cat===cat).forEach(item=>card.appendChild(buildItemRow(item)));
-  });
-}
-
-function renderRoster(){
-  const card = document.getElementById('rosterCard');
-  card.innerHTML = '';
-  ROSTER.forEach(item=>card.appendChild(buildItemRow(item)));
-}
-
-function buildItemRow(item){
+function buildStatusRow(item){
   const row = document.createElement('div');
   row.className = 'item-row';
   const st = state.items[item.id].status;
@@ -367,12 +414,72 @@ function buildItemRow(item){
   return row;
 }
 
+function buildGroupRow(item){
+  const wrap = document.createElement('div');
+  wrap.className = 'group-item';
+
+  const head = document.createElement('div');
+  head.className = 'group-item-head';
+  const doneCount = item.subs.filter(s=>state.items[s.id].status==='done').length;
+  head.innerHTML = `<div class="item-main"><div class="item-title">${item.title}</div><div class="item-kpi">${item.kpi}</div></div>`;
+  const badge = document.createElement('div');
+  badge.className = 'group-item-badge';
+  badge.id = 'badge-' + item.id;
+  badge.textContent = doneCount + ' / ' + item.subs.length + ' 已完成';
+  head.appendChild(badge);
+  wrap.appendChild(head);
+
+  const list = document.createElement('div');
+  list.className = 'sub-list';
+  item.subs.forEach(sub=>{
+    const done = state.items[sub.id].status === 'done';
+    const subRow = document.createElement('div');
+    subRow.className = 'sub-row';
+    subRow.dataset.done = done;
+    subRow.innerHTML = `<div class="sub-check"><svg viewBox="0 0 24 24"><polyline points="4,13 9,18 20,6"/></svg></div><div class="sub-label">${sub.label}</div>`;
+    const toggle = ()=>{
+      const newDone = state.items[sub.id].status !== 'done';
+      state.items[sub.id].status = newDone ? 'done' : 'todo';
+      subRow.dataset.done = newDone;
+      const dc = item.subs.filter(s=>state.items[s.id].status==='done').length;
+      badge.textContent = dc + ' / ' + item.subs.length + ' 已完成';
+      saveState();
+      renderTape();
+      renderStats();
+    };
+    subRow.querySelector('.sub-check').addEventListener('click', toggle);
+    subRow.querySelector('.sub-label').addEventListener('click', toggle);
+    list.appendChild(subRow);
+  });
+  wrap.appendChild(list);
+  return wrap;
+}
+
+function renderScope(){
+  const card = document.getElementById('scopeCard');
+  card.innerHTML = '';
+  const cats = [...new Set(SCOPE.map(i=>i.cat))];
+  cats.forEach(cat=>{
+    const head = document.createElement('div');
+    head.className = 'group-head';
+    head.textContent = cat;
+    card.appendChild(head);
+    SCOPE.filter(i=>i.cat===cat).forEach(item=>{
+      card.appendChild(item.subs ? buildGroupRow(item) : buildStatusRow(item));
+    });
+  });
+}
+
+function renderRoster(){
+  const card = document.getElementById('rosterCard');
+  card.innerHTML = '';
+  ROSTER.forEach(item=>card.appendChild(buildStatusRow(item)));
+}
+
 function renderPayments(){
   const track = document.getElementById('payTrack');
   track.innerHTML = '';
   PAYMENTS.forEach(p=>{
-    const st = state.items[p.id] ? state.items[p.id].status : (state.items[p.id]={status:'todo',note:''}, 'todo');
-    if(!state.items[p.id]) state.items[p.id] = {status:'todo', note:''};
     const step = document.createElement('div');
     step.className = 'pay-step';
     step.innerHTML = `<div class="pay-pct">${p.pct}</div><div class="pay-title">${p.title}</div><div class="pay-cond">${p.cond}</div>`;
@@ -406,14 +513,21 @@ function renderTimeline(){
   });
 }
 
-function allTrackedIds(){
-  return [...SCOPE.map(i=>i.id), ...ROSTER.map(i=>i.id), ...PAYMENTS.map(i=>i.id)];
+function allLeafIds(){
+  const ids = [];
+  SCOPE.forEach(item=>{
+    if(item.subs) item.subs.forEach(s=>ids.push(s.id));
+    else ids.push(item.id);
+  });
+  ROSTER.forEach(i=>ids.push(i.id));
+  PAYMENTS.forEach(i=>ids.push(i.id));
+  return ids;
 }
 
 function renderTape(){
   const track = document.getElementById('tapeTrack');
   [...track.querySelectorAll('.tick')].forEach(t=>t.remove());
-  const ids = allTrackedIds();
+  const ids = allLeafIds();
   ids.forEach((id,idx)=>{
     const tick = document.createElement('div');
     tick.className = 'tick' + ((idx+1)%5===0 ? ' major' : '');
@@ -430,7 +544,7 @@ function renderTape(){
 }
 
 function renderStats(){
-  const ids = allTrackedIds();
+  const ids = allLeafIds();
   const total = ids.length;
   const done = ids.filter(id=>state.items[id]&&state.items[id].status==='done').length;
   const prog = ids.filter(id=>state.items[id]&&state.items[id].status==='progress').length;
@@ -455,7 +569,7 @@ function renderAll(){
 
 document.getElementById('resetBtn').addEventListener('click', async ()=>{
   if(!confirm('確定要重設所有執行進度嗎？此動作無法復原。')) return;
-  [...SCOPE, ...ROSTER, ...PAYMENTS].forEach(i => state.items[i.id] = {status:'todo', note:''});
+  Object.keys(state.items).forEach(id=>{ state.items[id].status = 'todo'; if('note' in state.items[id]) state.items[id].note=''; });
   await saveState();
   renderAll();
 });
