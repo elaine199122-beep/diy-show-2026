@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026日本DIY展｜台灣旗艦館 執行進度看板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+TC:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#12213D;
+    --navy-panel:#182A4A;
+    --line:#2C3F66;
+    --paper:#F4F0E6;
+    --paper-dim:#E4DECD;
+    --ink:#1B1F27;
+    --steel:#8FA3C4;
+    --amber:#E8A33D;
+    --teal:#3FA796;
+    --rust:#D1603D;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--navy);
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size:28px 28px;
+    background-attachment:local;
+    color:var(--paper);
+    font-family:'IBM Plex Sans TC','IBM Plex Sans',sans-serif;
+    padding:32px 20px 80px;
+  }
+  .wrap{max-width:980px;margin:0 auto;}
+  .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--amber);margin:0 0 6px;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:700;font-size:clamp(24px,4vw,36px);
+    margin:0 0 4px;line-height:1.15;color:var(--paper);
+  }
+  .subhead{color:var(--steel);font-size:14px;margin:0 0 24px;}
+  .top-stats{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:22px;}
+  .stat-chip{
+    background:var(--navy-panel);border:1px solid var(--line);
+    border-radius:6px;padding:10px 16px;min-width:110px;
+  }
+  .stat-chip .num{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;color:var(--paper);}
+  .stat-chip .lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.08em;color:var(--steel);text-transform:uppercase;}
+  .stat-chip.amber .num{color:var(--amber);}
+  .stat-chip.teal .num{color:var(--teal);}
+
+  /* signature measuring-tape progress bar */
+  .tape-wrap{
+    background:var(--navy-panel);border:1px solid var(--line);border-radius:8px;
+    padding:18px 20px 14px;margin-bottom:28px;position:relative;
+  }
+  .tape-label{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--steel);letter-spacing:.06em;margin-bottom:10px;display:flex;justify-content:space-between;}
+  .tape-track{display:flex;align-items:flex-end;gap:3px;height:34px;position:relative;padding:0 4px;}
+  .tape-hook{width:10px;height:24px;background:var(--amber);border-radius:2px 2px 0 0;margin-right:4px;flex:none;align-self:flex-end;}
+  .tick{flex:1;min-width:6px;background:#3A4D74;border-radius:2px 2px 0 0;height:14px;position:relative;transition:height .25s, background .25s;cursor:default;}
+  .tick.major{height:22px;}
+  .tick[data-status="progress"]{background:var(--amber);}
+  .tick[data-status="done"]{background:var(--teal);}
+  .tick[data-status="blocked"]{background:var(--rust);}
+  .tick-num{position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--steel);}
+
+  section{margin-bottom:28px;}
+  .section-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:6px;}
+  .section-title{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:19px;color:var(--paper);}
+  .section-note{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--steel);}
+
+  .card{
+    background:var(--paper);color:var(--ink);border-radius:8px;
+    box-shadow:0 8px 20px rgba(0,0,0,.25);overflow:hidden;
+  }
+
+  /* scope checklist */
+  .group-head{
+    background:var(--paper-dim);padding:9px 16px;font-weight:600;font-size:13px;
+    font-family:'IBM Plex Mono',monospace;letter-spacing:.03em;color:#4A4636;
+    border-top:1px solid #d8cfb4;
+  }
+  .group-head:first-child{border-top:none;}
+  .item-row{
+    display:flex;gap:12px;align-items:flex-start;padding:12px 16px;
+    border-top:1px solid #E3DCC8;
+  }
+  .item-main{flex:1;min-width:0;}
+  .item-title{font-weight:600;font-size:14.5px;margin-bottom:2px;}
+  .item-kpi{font-size:12.5px;color:#5c5749;line-height:1.5;}
+  .item-controls{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none;}
+  .status-btn{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500;
+    border:none;border-radius:20px;padding:5px 12px;cursor:pointer;
+    color:#fff;white-space:nowrap;transition:filter .15s;
+  }
+  .status-btn:hover{filter:brightness(1.08);}
+  .status-btn[data-status="todo"]{background:#8b8b7f;}
+  .status-btn[data-status="progress"]{background:var(--amber);color:#3a2500;}
+  .status-btn[data-status="done"]{background:var(--teal);}
+  .status-btn[data-status="blocked"]{background:var(--rust);}
+  .note-toggle{
+    background:none;border:none;color:#8a8471;font-size:11px;cursor:pointer;
+    text-decoration:underline;padding:0;font-family:'IBM Plex Sans TC',sans-serif;
+  }
+  .note-area{
+    display:none;width:100%;margin-top:8px;border:1px solid #d8cfb4;border-radius:5px;
+    padding:8px 10px;font-family:'IBM Plex Sans TC',sans-serif;font-size:13px;
+    resize:vertical;min-height:44px;background:#fbfaf5;color:var(--ink);
+  }
+  .note-area.open{display:block;}
+  .item-row.has-note-open{flex-wrap:wrap;}
+  .item-row.has-note-open .note-area{order:3;}
+
+  /* payments */
+  .pay-track{display:flex;gap:10px;padding:16px;}
+  .pay-step{
+    flex:1;border:1px solid #d8cfb4;border-radius:6px;padding:12px 14px;
+    background:#fbfaf5;
+  }
+  .pay-pct{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px;}
+  .pay-title{font-weight:600;font-size:13.5px;margin:2px 0 6px;}
+  .pay-cond{font-size:12px;color:#5c5749;line-height:1.5;margin-bottom:10px;}
+
+  /* timeline */
+  .timeline{padding:16px;}
+  .tl-row{display:flex;gap:14px;padding:9px 0;border-top:1px solid #E3DCC8;}
+  .tl-row:first-child{border-top:none;}
+  .tl-date{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;
+    color:#7a5a1f;flex:none;width:96px;padding-top:1px;
+  }
+  .tl-body b{display:block;font-size:13.5px;margin-bottom:1px;}
+  .tl-body span{font-size:12.5px;color:#5c5749;}
+  .tl-row.milestone .tl-date{color:var(--rust);font-weight:700;}
+
+  /* personnel */
+  .roster{padding:6px 16px 4px;}
+  .roster .item-row:first-child{border-top:none;}
+
+  footer{
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+    margin-top:8px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--steel);
+  }
+  .reset-btn{
+    background:none;border:1px solid var(--line);color:var(--steel);border-radius:5px;
+    padding:6px 12px;font-family:'IBM Plex Mono',monospace;font-size:11px;cursor:pointer;
+  }
+  .reset-btn:hover{border-color:var(--rust);color:var(--rust);}
+  @media(max-width:560px){
+    .item-row{flex-direction:column;}
+    .item-controls{flex-direction:row;align-items:center;width:100%;justify-content:space-between;}
+    .pay-track{flex-direction:column;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <p class="eyebrow">TEAM TAIWAN 旗艦館展示計畫</p>
+  <h1>2026年日本DIY展（第62屆）<br>整合行銷活動執行進度看板</h1>
+  <p class="subhead">主辦：國際貿易署（TITA）／執行：外貿協會（TAITRA）｜代理：株式会社日広通信社 NIKKOTSUSHINSHA COMPANY　·　展期 2026/8/27–29　幕張展覽館</p>
+
+  <div class="top-stats">
+    <div class="stat-chip"><div class="num" id="statCountdown">–</div><div class="lbl">距開展天數</div></div>
+    <div class="stat-chip teal"><div class="num" id="statDone">–</div><div class="lbl">已完成項目</div></div>
+    <div class="stat-chip amber"><div class="num" id="statProgress">–</div><div class="lbl">進行中項目</div></div>
+    <div class="stat-chip"><div class="num" id="statPct">–</div><div class="lbl">整體完成率</div></div>
+  </div>
+
+  <div class="tape-wrap">
+    <div class="tape-label"><span>執行項目總覽（每格＝1項追蹤事項）</span><span id="tapeCount">0 / 0</span></div>
+    <div class="tape-track" id="tapeTrack"><div class="tape-hook"></div></div>
+  </div>
+
+  <section>
+    <div class="section-head">
+      <div class="section-title">付款里程碑</div>
+      <div class="section-note">共 ¥23,100,000（含稅）／三期撥款</div>
+    </div>
+    <div class="card">
+      <div class="pay-track" id="payTrack"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <div class="section-title">關鍵時程</div>
+      <div class="section-note">彩排週 8/26–29・會後交付至 9/14</div>
+    </div>
+    <div class="card">
+      <div class="timeline" id="timeline"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <div class="section-title">執行範疇與 KPI 檢核</div>
+      <div class="section-note">依 RFP Scope of Work / KPI Master Table</div>
+    </div>
+    <div class="card" id="scopeCard"></div>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <div class="section-title">現場人力配置</div>
+      <div class="section-note">關鍵人員異動須經 TAITRA 書面核准</div>
+    </div>
+    <div class="card">
+      <div class="roster" id="rosterCard"></div>
+    </div>
+  </section>
+
+  <footer>
+    <span id="lastSaved">尚未儲存</span>
+    <button class="reset-btn" id="resetBtn">重設所有進度</button>
+  </footer>
+
+</div>
+
+<script>
+const STORAGE_KEY = 'diy2026-progress-state';
+
+const SCOPE = [
+  {id:'open-ceremony', cat:'活動企劃與執行', title:'開幕典禮', kpi:'40+ 國際貴賓出席・技術彩排＋總彩排各1場'},
+  {id:'guided-tour', cat:'活動企劃與執行', title:'旗艦館導覽', kpi:'40+ 參與者，緊接開幕典禮後進行'},
+  {id:'pitch-networking', cat:'活動企劃與執行', title:'台灣電影院／Pitch／媒合（共3場）', kpi:'每場 20+ 國際貴賓・每場30份茶點'},
+  {id:'trends', cat:'活動企劃與執行', title:'Trends to Watch 趨勢分享', kpi:'40+ 份茶點，末展日進行'},
+  {id:'taiwan-night', cat:'活動企劃與執行', title:'台灣之夜', kpi:'160+ 人出席・200份餐飲・現場樂團演出・彩排至少1次'},
+  {id:'kol', cat:'行銷與公關', title:'KOL／網紅行銷', kpi:'1位10萬+粉絲或2位3萬+粉絲・展期前2日每日1支短影片・會後主打影片1支'},
+  {id:'social', cat:'行銷與公關', title:'社群媒體行銷', kpi:'活動前／中／後至少各1篇貼文'},
+  {id:'landing-page', cat:'行銷與公關', title:'官網 Landing Page 導流廣告投放', kpi:'有效流量達 15,000+ sessions（排除重複點擊）'},
+  {id:'photo-video', cat:'行銷與公關', title:'活動攝影錄影', kpi:'3支短影片（30–60秒）・1支精華影片（約3分鐘）'},
+  {id:'design', cat:'行銷與公關', title:'文宣設計物製作', kpi:'依 Key Visual 規範產出各場次所需文宣，需經核准'},
+  {id:'media', cat:'行銷與公關', title:'媒體邀約與新聞稿發布', kpi:'10+ 國際媒體參與・開幕聯訪需5+家媒體到場'},
+  {id:'gifts', cat:'其他需求', title:'活動贈禮採購', kpi:'貴賓禮（台灣特色）／參展商禮（日本特色）'},
+  {id:'delivery-specs', cat:'其他需求', title:'影像交付規格', kpi:'RAW檔＋精修照・4K母帶・精華影片＋短影音（中英字幕）'},
+  {id:'jasrac', cat:'其他需求', title:'JASRAC 音樂版權授權', kpi:'台灣之夜現場演出＋播放音樂皆完成合法授權申報'},
+];
+
+const ROSTER = [
+  {id:'pm', title:'現場專案經理（PM）', kpi:'1名・日中雙語・關鍵人員，異動須書面核准'},
+  {id:'host', title:'活動主持人', kpi:'1名・關鍵人員，須全程參與 8/26–29 彩排'},
+  {id:'guides', title:'雙語導覽員', kpi:'2名（男女各1）・日英雙語'},
+  {id:'photographer', title:'專業攝影／錄影師', kpi:'1名・具商業展會拍攝經驗'},
+  {id:'support', title:'現場支援人員', kpi:'5名'},
+  {id:'engineer', title:'技術工程師', kpi:'1名・音響、影像、開場動畫播放'},
+];
+
+const PAYMENTS = [
+  {id:'m1', pct:'30%', title:'首期款', cond:'簽約日撥付，代理須提交履約保證金。'},
+  {id:'m2', pct:'30%', title:'二期款', cond:'執行計畫暨初步設計提案獲核准後撥付，並須提供日方主要廠商已收訂金之證明。'},
+  {id:'m3', pct:'尾款', title:'結算款', cond:'活動全數完成、Post-Event Binder驗收通過後撥付，依KPI達成與實支實付核算調整。'},
+];
+
+const TIMELINE = [
+  {date:'8/26（三）', title:'彩排週啟動', desc:'如需要，進行 KOL 拍攝場勘；關鍵人員彩排強制參與期間開始。'},
+  {date:'8/27（四）', title:'首展日', desc:'10:30 開幕典禮・導覽・媒體專訪・14:05 Pitch・14:20 Networking'},
+  {date:'8/28（五）', title:'第二展日', desc:'Pitch／Networking（上午＋下午）・14:30–17:00 台灣之夜總彩排・17:30 台灣之夜'},
+  {date:'8/29（六）', title:'末展日', desc:'10:30–11:30 Trends to Watch，展覽閉幕'},
+  {date:'9/7（一）', title:'Phase 1 交付截止', desc:'原始照片／影片、精華影片、短影音、初步媒體報導彙整', milestone:true},
+  {date:'9/14（一）', title:'Phase 2 最終交付', desc:'Post-Event Binder：電子檔（Word＋PDF）＋精裝紙本3份', milestone:true},
+];
+
+const STATUS_ORDER = ['todo','progress','done','blocked'];
+const STATUS_LABEL = {todo:'未開始', progress:'進行中', done:'已完成', blocked:'延遲／卡關'};
+
+let state = { items:{} };
+[...SCOPE, ...ROSTER].forEach(i => state.items[i.id] = {status:'todo', note:''});
+
+function nextStatus(s){ return STATUS_ORDER[(STATUS_ORDER.indexOf(s)+1) % STATUS_ORDER.length]; }
+
+async function loadState(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    if(res && res.value){
+      const saved = JSON.parse(res.value);
+      Object.keys(saved.items||{}).forEach(k=>{ if(state.items[k]) state.items[k] = saved.items[k]; });
+      document.getElementById('lastSaved').textContent = '進度已載入';
+    } else {
+      document.getElementById('lastSaved').textContent = '尚未儲存過進度';
+    }
+  }catch(e){
+    document.getElementById('lastSaved').textContent = '尚無已儲存的進度';
+  }
+  renderAll();
+}
+
+async function saveState(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(state), false);
+    document.getElementById('lastSaved').textContent = '已儲存・' + new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){
+    document.getElementById('lastSaved').textContent = '儲存失敗，請重試';
+  }
+}
+
+function renderScope(){
+  const card = document.getElementById('scopeCard');
+  card.innerHTML = '';
+  const cats = [...new Set(SCOPE.map(i=>i.cat))];
+  cats.forEach(cat=>{
+    const head = document.createElement('div');
+    head.className = 'group-head';
+    head.textContent = cat;
+    card.appendChild(head);
+    SCOPE.filter(i=>i.cat===cat).forEach(item=>card.appendChild(buildItemRow(item)));
+  });
+}
+
+function renderRoster(){
+  const card = document.getElementById('rosterCard');
+  card.innerHTML = '';
+  ROSTER.forEach(item=>card.appendChild(buildItemRow(item)));
+}
+
+function buildItemRow(item){
+  const row = document.createElement('div');
+  row.className = 'item-row';
+  const st = state.items[item.id].status;
+
+  const main = document.createElement('div');
+  main.className = 'item-main';
+  main.innerHTML = `<div class="item-title">${item.title}</div><div class="item-kpi">${item.kpi}</div>`;
+
+  const noteArea = document.createElement('textarea');
+  noteArea.className = 'note-area';
+  noteArea.placeholder = '備註（例如：卡關原因、待確認事項）…';
+  noteArea.value = state.items[item.id].note || '';
+  noteArea.addEventListener('blur', ()=>{ state.items[item.id].note = noteArea.value; saveState(); });
+
+  const controls = document.createElement('div');
+  controls.className = 'item-controls';
+
+  const btn = document.createElement('button');
+  btn.className = 'status-btn';
+  btn.dataset.status = st;
+  btn.textContent = STATUS_LABEL[st];
+  btn.addEventListener('click', ()=>{
+    const newSt = nextStatus(state.items[item.id].status);
+    state.items[item.id].status = newSt;
+    btn.dataset.status = newSt;
+    btn.textContent = STATUS_LABEL[newSt];
+    saveState();
+    renderTape();
+    renderStats();
+  });
+
+  const noteToggle = document.createElement('button');
+  noteToggle.className = 'note-toggle';
+  noteToggle.textContent = noteArea.value ? '備註' : '+ 備註';
+  noteToggle.addEventListener('click', ()=>{
+    noteArea.classList.toggle('open');
+    row.classList.toggle('has-note-open');
+  });
+
+  controls.appendChild(btn);
+  controls.appendChild(noteToggle);
+  row.appendChild(main);
+  row.appendChild(controls);
+  row.appendChild(noteArea);
+  return row;
+}
+
+function renderPayments(){
+  const track = document.getElementById('payTrack');
+  track.innerHTML = '';
+  PAYMENTS.forEach(p=>{
+    const st = state.items[p.id] ? state.items[p.id].status : (state.items[p.id]={status:'todo',note:''}, 'todo');
+    if(!state.items[p.id]) state.items[p.id] = {status:'todo', note:''};
+    const step = document.createElement('div');
+    step.className = 'pay-step';
+    step.innerHTML = `<div class="pay-pct">${p.pct}</div><div class="pay-title">${p.title}</div><div class="pay-cond">${p.cond}</div>`;
+    const btn = document.createElement('button');
+    btn.className = 'status-btn';
+    const curSt = state.items[p.id].status;
+    btn.dataset.status = curSt;
+    btn.textContent = STATUS_LABEL[curSt];
+    btn.addEventListener('click', ()=>{
+      const newSt = nextStatus(state.items[p.id].status);
+      state.items[p.id].status = newSt;
+      btn.dataset.status = newSt;
+      btn.textContent = STATUS_LABEL[newSt];
+      saveState();
+      renderTape();
+      renderStats();
+    });
+    step.appendChild(btn);
+    track.appendChild(step);
+  });
+}
+
+function renderTimeline(){
+  const wrap = document.getElementById('timeline');
+  wrap.innerHTML = '';
+  TIMELINE.forEach(t=>{
+    const row = document.createElement('div');
+    row.className = 'tl-row' + (t.milestone ? ' milestone' : '');
+    row.innerHTML = `<div class="tl-date">${t.date}</div><div class="tl-body"><b>${t.title}</b><span>${t.desc}</span></div>`;
+    wrap.appendChild(row);
+  });
+}
+
+function allTrackedIds(){
+  return [...SCOPE.map(i=>i.id), ...ROSTER.map(i=>i.id), ...PAYMENTS.map(i=>i.id)];
+}
+
+function renderTape(){
+  const track = document.getElementById('tapeTrack');
+  [...track.querySelectorAll('.tick')].forEach(t=>t.remove());
+  const ids = allTrackedIds();
+  ids.forEach((id,idx)=>{
+    const tick = document.createElement('div');
+    tick.className = 'tick' + ((idx+1)%5===0 ? ' major' : '');
+    tick.dataset.status = state.items[id] ? state.items[id].status : 'todo';
+    if((idx+1)%5===0){
+      const num = document.createElement('span');
+      num.className = 'tick-num';
+      num.textContent = idx+1;
+      tick.appendChild(num);
+    }
+    track.appendChild(tick);
+  });
+  document.getElementById('tapeCount').textContent = ids.filter(id=>state.items[id]&&state.items[id].status==='done').length + ' / ' + ids.length;
+}
+
+function renderStats(){
+  const ids = allTrackedIds();
+  const total = ids.length;
+  const done = ids.filter(id=>state.items[id]&&state.items[id].status==='done').length;
+  const prog = ids.filter(id=>state.items[id]&&state.items[id].status==='progress').length;
+  document.getElementById('statDone').textContent = done;
+  document.getElementById('statProgress').textContent = prog;
+  document.getElementById('statPct').textContent = total ? Math.round(done/total*100)+'%' : '0%';
+
+  const show = new Date('2026-08-27T00:00:00+09:00');
+  const now = new Date();
+  const diffDays = Math.ceil((show - now) / (1000*60*60*24));
+  document.getElementById('statCountdown').textContent = diffDays >= 0 ? diffDays : '已開展';
+}
+
+function renderAll(){
+  renderScope();
+  renderRoster();
+  renderPayments();
+  renderTimeline();
+  renderTape();
+  renderStats();
+}
+
+document.getElementById('resetBtn').addEventListener('click', async ()=>{
+  if(!confirm('確定要重設所有執行進度嗎？此動作無法復原。')) return;
+  [...SCOPE, ...ROSTER, ...PAYMENTS].forEach(i => state.items[i.id] = {status:'todo', note:''});
+  await saveState();
+  renderAll();
+});
+
+loadState();
+</script>
+</body>
+</html>
